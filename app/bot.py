@@ -45,18 +45,23 @@ def valid_media_url(raw: str) -> bool:
 
 def download_media(url: str, mode: str, folder: str) -> tuple[Path, dict]:
     outtmpl = str(Path(folder) / "%(id)s.%(ext)s")
-    opts = {
-        "outtmpl": outtmpl,
-        "noplaylist": True,
-        "quiet": True,
-        "no_warnings": True,
-        "socket_timeout": 25,
-        "retries": 2,
-        "fragment_retries": 2,
-        "max_filesize": MAX_FILE_MB * 1024 * 1024,
-        "match_filter": lambda info, *, incomplete: (
-            "Video 30 daqiqadan uzun" if info.get("duration") and info["duration"] > MAX_DURATION else None
-        ),
+   opts = {
+    "outtmpl": outtmpl,
+    "noplaylist": True,
+    "quiet": True,
+    "no_warnings": True,
+    "socket_timeout": 25,
+    "retries": 2,
+    "fragment_retries": 2,
+    "max_filesize": MAX_FILE_MB * 1024 * 1024,
+    "postprocessors": [{
+        "key": "FFmpegExtractAudio",
+        "preferredcodec": "mp3",
+        "preferredquality": "192",
+    }],
+    "match_filter": lambda info, *, incomplete: (
+        "Video 30 daqiqadan uzun" if info.get("duration") and info["duration"] > MAX_DURATION else None
+    ),
     }
     if mode == "audio":
         opts.update({
@@ -71,13 +76,14 @@ def download_media(url: str, mode: str, folder: str) -> tuple[Path, dict]:
         opts.update({
             "format": "bv*+ba/b",
             "merge_output_format": "mp4",
-        })
+        })with YoutubeDL(opts) as ydl:
+    info = ydl.extract_info(url, download=True)
+    path = Path(ydl.prepare_filename(info))
 
-    with YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=True)
-        path = Path(ydl.prepare_filename(info))
-        if mode == "audio":
-            path = path.with_suffix(".mp3")
+    if mode == "audio":
+        path = path.with_suffix(".mp3")
+        if not path.exists():
+            raise FileNotFoundError("MP3 fayl yaratilmadi")
         elif not path.exists():
             candidates = list(Path(folder).glob(f"{info.get('id', '*')}.*"))
             if candidates:
