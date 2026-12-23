@@ -1,0 +1,9 @@
+services:
+  bot:
+    build: .
+    container_name: media-saver-bot
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MAX_FILE_MB: 48
+      MAX_DURATION_SECONDS: 1800
