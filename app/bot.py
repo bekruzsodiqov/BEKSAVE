@@ -54,15 +54,19 @@ def download_media(url: str, mode: str, folder: str) -> tuple[Path, dict]:
     "retries": 2,
     "fragment_retries": 2,
     "max_filesize": MAX_FILE_MB * 1024 * 1024,
-    "postprocessors": [{
+    "match_filter": lambda info, *, incomplete: (
+        "Video 30 daqiqadan uzun"
+        if info.get("duration") and info["duration"] > MAX_DURATION
+        else None
+    ),
+}
+
+if mode == "audio":
+    opts["postprocessors"] = [{
         "key": "FFmpegExtractAudio",
         "preferredcodec": "mp3",
         "preferredquality": "192",
-    }],
-    "match_filter": lambda info, *, incomplete: (
-        "Video 30 daqiqadan uzun" if info.get("duration") and info["duration"] > MAX_DURATION else None
-    ),
-    }
+    }]
     if mode == "audio":
         opts.update({
             "format": "bestaudio/best",
